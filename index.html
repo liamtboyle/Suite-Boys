@@ -1,0 +1,474 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suite Boys — League History</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --walnut:#17130f; --case:#211a15; --case-2:#2b221a; --rule:#3d3125;
+  --brass:#c08a3e; --brass-dim:#8a6329; --felt:#3f8f6d; --oxblood:#b04b40;
+  --parchment:#ece2d1; --muted:#9a8b78; --shadow:rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--walnut);color:var(--parchment);
+  font-family:Archivo,system-ui,sans-serif;font-size:15px;line-height:1.5;
+  background-image:radial-gradient(ellipse at 50% -10%, rgba(192,138,62,.10), transparent 60%);
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.04em}
+
+header{padding:44px 0 8px;text-align:center}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--brass);margin-bottom:14px}
+h1{font-size:clamp(38px,9vw,80px);line-height:.95;text-transform:uppercase}
+h1 .sub{display:block;font-size:clamp(11px,2.4vw,15px);letter-spacing:.4em;color:var(--muted);margin-top:14px;font-family:"IBM Plex Mono",monospace;font-weight:400}
+
+.cabinet{margin:36px 0 8px}
+.shelf-label{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.28em;text-transform:uppercase}
+.shelf-label .dash{flex:1;height:1px;background:var(--rule)}
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(152px,1fr);gap:10px;overflow-x:auto;padding:14px 2px 20px;scroll-snap-type:x proximity;border-bottom:2px solid var(--rule);box-shadow:0 14px 22px -20px var(--shadow)}
+.shelf::-webkit-scrollbar{height:6px}
+.shelf::-webkit-scrollbar-thumb{background:var(--rule);border-radius:3px}
+.plaque{scroll-snap-align:start;position:relative;padding:12px 12px 13px;border-radius:2px;background:linear-gradient(160deg,var(--case-2),var(--case));border:1px solid var(--rule);border-top-color:#4a3b2c;transition:transform .18s ease,border-color .18s ease}
+.plaque:hover{transform:translateY(-3px);border-color:var(--brass-dim)}
+.plaque .yr{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.2em;color:var(--brass)}
+.toilet .plaque .yr{color:var(--oxblood)}
+.plaque .team{font-family:Cinzel,serif;font-size:14px;line-height:1.25;margin:7px 0 4px}
+.plaque .who{font-size:12px;color:var(--muted)}
+.plaque .seed{margin-top:7px;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
+.plaque .pun{margin-top:8px;padding-top:7px;border-top:1px dashed var(--rule);font-size:11px;color:var(--oxblood);font-style:italic;line-height:1.35}
+.plaque.open{background:none;border-style:dashed;opacity:.5}
+.plaque.open .team{color:var(--muted);font-style:italic}
+.plaque.current{border-color:var(--brass);box-shadow:inset 0 0 0 1px rgba(192,138,62,.25)}
+@media (prefers-reduced-motion:no-preference){
+  .plaque{animation:rise .5s both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+
+nav{position:sticky;top:0;z-index:10;margin-top:30px;background:rgba(23,19,15,.94);backdrop-filter:blur(6px);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tab{flex:0 0 auto;background:none;border:0;color:var(--muted);cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:14px 16px;border-bottom:2px solid transparent}
+.tab:hover{color:var(--parchment)}
+.tab[aria-selected="true"]{color:var(--brass);border-bottom-color:var(--brass)}
+.tab:focus-visible{outline:2px solid var(--brass);outline-offset:-4px}
+
+main{padding:34px 0 80px}
+.view[hidden]{display:none}
+h2{font-size:19px;text-transform:uppercase;letter-spacing:.14em}
+.note{color:var(--muted);font-size:13px;max-width:64ch}
+.grid{display:grid;gap:26px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.card{border:1px solid var(--rule);border-radius:2px;background:linear-gradient(170deg,rgba(43,34,26,.6),transparent 70%);padding:18px}
+.card > h3{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--parchment)}
+.card .cap{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);margin:5px 0 14px;letter-spacing:.04em}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 0 7px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th.l,td.l{text-align:left}
+td{padding:7px 0;border-bottom:1px solid rgba(61,49,37,.45);white-space:nowrap}
+td+th,th+th,td+td{padding-left:12px}
+tr:last-child td{border-bottom:0}
+.rank{color:var(--brass-dim);font-family:"IBM Plex Mono",monospace;font-size:11px;width:28px}
+.pos{color:var(--felt)} .neg{color:var(--oxblood)} .dim{color:var(--muted)}
+.scroller{overflow-x:auto;margin:0 -18px;padding:0 18px}
+
+.picker{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 26px}
+.chip{background:none;border:1px solid var(--rule);color:var(--muted);border-radius:2px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:12px;padding:6px 12px;letter-spacing:.06em}
+.chip:hover{color:var(--parchment);border-color:var(--brass-dim)}
+.chip[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#17130f;font-weight:600}
+.chip:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.sortbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.sortbar .lbl{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+.awards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:26px}
+.award{border-left:2px solid var(--rule);padding:2px 0 2px 12px}
+.award .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.award .v{font-family:Cinzel,serif;font-size:15px;margin:4px 0 2px}
+.award .d{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+.award.gold{border-left-color:var(--brass)}
+.award.blood{border-left-color:var(--oxblood)}
+.award.green{border-left-color:var(--felt)}
+
+.stat-strip{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));margin:6px 0 26px}
+.stat .n{font-family:Cinzel,serif;font-size:26px;color:var(--brass)}
+.stat .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+footer{border-top:1px solid var(--rule);padding:22px 0 44px;color:var(--muted);font-size:12px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow" id="eyebrow"></div>
+  <h1>Suite Boys<span class="sub">League History &amp; Record Book</span></h1>
+</header>
+
+<section class="cabinet">
+  <div class="shelf-label"><span style="color:var(--brass)">Trophy Shelf</span><span class="dash"></span><span class="mono" style="color:var(--muted)">Champions</span></div>
+  <div class="shelf" id="trophyShelf"></div>
+  <div class="shelf-label" style="margin-top:28px"><span style="color:var(--oxblood)">Toilet Shelf</span><span class="dash"></span><span class="mono" style="color:var(--muted)">Last place &amp; the punishment</span></div>
+  <div class="shelf toilet" id="toiletShelf"></div>
+</section>
+</div>
+
+<nav><div class="wrap"><div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-view="alltime" aria-selected="true">All-Time</button>
+  <button class="tab" role="tab" data-view="seasons" aria-selected="false">Seasons</button>
+  <button class="tab" role="tab" data-view="owners" aria-selected="false">Owners</button>
+</div></div></nav>
+
+<main class="wrap">
+  <section class="view" id="view-alltime"></section>
+  <section class="view" id="view-seasons" hidden></section>
+  <section class="view" id="view-owners" hidden></section>
+</main>
+
+<footer class="wrap">
+  Two orders are tracked separately all the way through: <strong>seed</strong> is where a team finished the regular season,
+  <strong>podium</strong> is where it finished after the playoff and consolation brackets. Every other number is derived from
+  the season blocks in the source file, so adding a year updates all of it.
+</footer>
+
+<script>
+/* ============================================================================
+   THE ONLY THING YOU EDIT EACH YEAR.
+
+   standings[] is listed in FINAL PODIUM ORDER (1st place first, last place last).
+   `seed` on each team is its REGULAR SEASON finish. They are different things —
+   the last two weeks decide a four-way race at the top and another at the bottom
+   — so both are stored and neither is calculated from the other.
+
+   Games played comes from wins+losses+ties, so short or odd seasons work fine.
+   ==========================================================================*/
+const SEASONS = [
+{ year:2019, punishment:"N/A",
+  standings:[ //                                                        seed = regular season finish
+    {seed:1,  team:"Poopin' Punters",         owner:"Craig Certo",     w: 8,l: 4, pf:1579.98, pa:1475.24},
+    {seed:2,  team:"Rutha's Rifleman",        owner:"Matt Edwards",    w: 8,l: 4, pf:1545.86, pa:1480.92},
+    {seed:3,  team:"Tommy Wiseau Trained",    owner:"Liam Boyle",      w: 7,l: 5, pf:1597.38, pa:1485.82},
+    {seed:4,  team:"Indian Jones",            owner:"Sahil Sardesai",  w: 5,l: 7, pf:1570.14, pa:1476.76},
+    {seed:5,  team:"Team Holly",              owner:"Haley Suh",       w: 5,l: 7, pf:1533.74, pa:1558.06},
+    {seed:6,  team:"Frederick FudgeyFingers", owner:"Kevin Schwenger", w: 5,l: 7, pf:1345.08, pa:1443.64},
+    {seed:7,  team:"Gedout Miswump",          owner:"Finn Kirvan",     w: 5,l: 7, pf:1380.92, pa:1475.44},
+    {seed:8,  team:"CollyP Camles",           owner:"Sean Sheridan",   w: 5,l: 7, pf:1464.26, pa:1591.48}
+  ]},
+{ year:2020, punishment:"Refill Brita with Shot Glass",
+  standings:[
+    {seed:4,  team:"Freddie's Freakshows",    owner:"Matt Edwards",    w: 8,l: 6, pf:1956.06, pa:1874.64},
+    {seed:3,  team:"CollyP Camles",           owner:"Sean Sheridan",   w: 9,l: 5, pf:1688.68, pa:1659.64},
+    {seed:1,  team:"Fantasy Football Team",   owner:"Liam Boyle",      w:10,l: 4, pf:1888.04, pa:1591.26},
+    {seed:2,  team:"Indian Jones",            owner:"Sahil Sardesai",  w:10,l: 4, pf:1798.06, pa:1658.28},
+    {seed:7,  team:"The Octagon Amphibians",  owner:"Nick Egan",       w: 6,l: 8, pf:1604.10, pa:1694.86},
+    {seed:5,  team:"Poopin' Punters",         owner:"Craig Certo",     w: 8,l: 6, pf:1807.10, pa:1769.36},
+    {seed:9,  team:"Team Guidera",            owner:"Jack Guidera",    w: 4,l:10, pf:1412.80, pa:1691.16},
+    {seed:6,  team:"Frederick FudgeyFingers", owner:"Kevin Schwenger", w: 7,l: 7, pf:1608.96, pa:1591.56},
+    {seed:10, team:"Gedout Miswump",          owner:"Finn Kirvan",     w: 2,l:12, pf:1345.28, pa:1550.28},
+    {seed:8,  team:"Team Holly",              owner:"Haley Suh",       w: 6,l: 8, pf:1642.64, pa:1670.68}
+  ]},
+{ year:2021, punishment:"N/A",
+  standings:[
+    {seed:2,  team:"Maria's Minutemen",       owner:"Matt Edwards",    w:11,l: 4, pf:1986.96, pa:1603.76},
+    {seed:1,  team:"CollyP Camles",           owner:"Sean Sheridan",   w:11,l: 4, pf:2219.76, pa:1887.60},
+    {seed:4,  team:"Frederick FudgeyFingers", owner:"Kevin Schwenger", w:10,l: 5, pf:1888.80, pa:1796.58},
+    {seed:3,  team:"Indian Jones",            owner:"Sahil Sardesai",  w:11,l: 4, pf:1943.48, pa:1666.14},
+    {seed:8,  team:"Gedout Miswump",          owner:"Finn Kirvan",     w: 6,l: 9, pf:1683.20, pa:1789.40},
+    {seed:5,  team:"Fantasy Football Team",   owner:"Liam Boyle",      w: 9,l: 6, pf:1792.10, pa:1869.96},
+    {seed:6,  team:"Poopin' Punters",         owner:"Craig Certo",     w: 8,l: 7, pf:1906.62, pa:1873.64},
+    {seed:9,  team:"Team Holly",              owner:"Haley Suh",       w: 2,l:13, pf:1368.92, pa:1846.34},
+    {seed:10, team:"The Octagon Amphibians",  owner:"Nick Egan",       w: 0,l:15, pf:1448.38, pa:1935.68},
+    {seed:7,  team:"Team Cargiulo",           owner:"Justin Cargiulo", w: 7,l: 8, pf:1652.24, pa:1621.36}
+  ]},
+{ year:2022, punishment:"Close Down Turf (no blackout required)",
+  standings:[
+    {seed:3,  team:"Indian Jones",            owner:"Sahil Sardesai",  w: 9,l: 6, pf:1963.22, pa:1924.26},
+    {seed:4,  team:"The Octagon Amphibians",  owner:"Nick Egan",       w: 9,l: 6, pf:1845.44, pa:1701.70},
+    {seed:2,  team:"Team Holly",              owner:"Haley Suh",       w: 9,l: 6, pf:2014.96, pa:1836.34},
+    {seed:1,  team:"Fantasy Football Team",   owner:"Liam Boyle",      w:11,l: 4, pf:2007.26, pa:1627.24},
+    {seed:8,  team:"CollyP Camles",           owner:"Sean Sheridan",   w: 6,l: 9, pf:1770.54, pa:1942.02},
+    {seed:5,  team:"Poopin' Punters",         owner:"Craig Certo",     w: 8,l: 7, pf:1664.24, pa:1651.12},
+    {seed:6,  team:"Gedout Miswump",          owner:"Finn Kirvan",     w: 7,l: 8, pf:1690.28, pa:1710.86},
+    {seed:9,  team:"Team Cargiulo",           owner:"Justin Cargiulo", w: 6,l: 9, pf:1657.12, pa:1849.32},
+    {seed:7,  team:"Frederick FudgeyFingers", owner:"Kevin Schwenger", w: 6,l: 9, pf:1772.74, pa:1807.12},
+    {seed:10, team:"Maria's Minutemen",       owner:"Matt Edwards",    w: 4,l:11, pf:1581.72, pa:1917.54}
+  ]},
+{ year:2023, punishment:"62 Dogs, 1 Month, 1 Man",
+  standings:[
+    {seed:1,  team:"Blue Man Group",          owner:"Liam Boyle",      w:13,l: 2, pf:2345.90, pa:1948.04},
+    {seed:3,  team:"Maria's Minutemen",       owner:"Matt Edwards",    w: 9,l: 6, pf:1927.52, pa:1804.66},
+    {seed:2,  team:"Frederick FudgeyFingers", owner:"Kevin Schwenger", w: 9,l: 6, pf:2124.44, pa:1828.62},
+    {seed:4,  team:"Poopin' Punters",         owner:"Craig Certo",     w: 8,l: 7, pf:2057.72, pa:1973.22},
+    {seed:7,  team:"CollyP Camles",           owner:"Sean Sheridan",   w: 6,l: 9, pf:1935.62, pa:2066.08},
+    {seed:5,  team:"Ayahuasca Enjoyer",       owner:"Finn Kirvan",     w: 8,l: 7, pf:2031.92, pa:1969.10},
+    {seed:6,  team:"Hurts when I pee",        owner:"Sahil Sardesai",  w: 8,l: 7, pf:1857.34, pa:2079.84},
+    {seed:9,  team:"Team Cargiulo",           owner:"Justin Cargiulo", w: 4,l:10,t:1, pf:1854.22, pa:2159.94},
+    {seed:8,  team:"Team Holly",              owner:"Haley Suh",       w: 5,l:10, pf:1864.30, pa:1986.50},
+    {seed:10, team:"The Octagon Amphibians",  owner:"Nick Egan",       w: 4,l:10,t:1, pf:1728.88, pa:1911.86}
+  ]},
+{ year:2024, punishment:"Like 1/4 of a Puzzle",
+  standings:[
+    {seed:4,  team:"New York Football Giants",  owner:"Justin Cargiulo", w: 9,l: 6, pf:2101.94, pa:2014.96},
+    {seed:3,  team:"Kyler Ren",                 owner:"Sean Sheridan",   w: 9,l: 6, pf:2192.90, pa:1950.80},
+    {seed:2,  team:"Frederick FudgeyFingers",   owner:"Kevin Schwenger", w:10,l: 5, pf:2084.36, pa:1953.94},
+    {seed:1,  team:"Philly Phibs V2",           owner:"Nick Egan",       w:11,l: 4, pf:2083.56, pa:1993.26},
+    {seed:5,  team:"A.J. & Big Justice [BOOM]", owner:"Liam Boyle",      w: 8,l: 7, pf:1977.02, pa:2063.16},
+    {seed:6,  team:"Poopin' Punters",           owner:"Craig Certo",     w: 7,l: 8, pf:2065.72, pa:2054.96},
+    {seed:8,  team:"Alex Jones",                owner:"Finn Kirvan",     w: 7,l: 8, pf:2014.60, pa:2109.80},
+    {seed:10, team:"Pitts hitting the fan",     owner:"Sahil Sardesai",  w: 3,l:12, pf:1785.58, pa:2029.12},
+    {seed:7,  team:"Slow Strokers",             owner:"Matt Lawson",     w: 7,l: 8, pf:2008.18, pa:1919.68},
+    {seed:9,  team:"Maria's Minutemen",         owner:"Matt Edwards",    w: 5,l:10, pf:1932.26, pa:2156.44}
+  ]},
+{ year:2025, punishment:"Funny Guy",
+  standings:[
+    {seed:1,  team:"Tyreek's Daycare",          owner:"Liam Boyle",      w:11,l: 4, pf:2032.94, pa:1952.86},
+    {seed:2,  team:"Pitts hitting the fan",     owner:"Sahil Sardesai",  w: 9,l: 6, pf:2093.86, pa:2009.12},
+    {seed:3,  team:"Maria's Minutemen",         owner:"Matt Edwards",    w: 9,l: 6, pf:2018.18, pa:1885.84},
+    {seed:4,  team:"Poopin' Punters",           owner:"Craig Certo",     w: 9,l: 6, pf:1992.64, pa:1967.92},
+    {seed:5,  team:"Alex Jones",                owner:"Finn Kirvan",     w: 8,l: 7, pf:1975.16, pa:1875.66},
+    {seed:6,  team:"Slow Strokers",             owner:"Matt Lawson",     w: 7,l: 8, pf:1937.88, pa:2100.24},
+    {seed:8,  team:"Kyler Ren",                 owner:"Sean Sheridan",   w: 6,l: 9, pf:1984.62, pa:2094.64},
+    {seed:10, team:"Tyreek's Wives",            owner:"Nick Egan",       w: 4,l:11, pf:1800.16, pa:1917.12},
+    {seed:9,  team:"New York Football Giants",  owner:"Justin Cargiulo", w: 5,l:10, pf:1893.52, pa:1925.99},
+    {seed:7,  team:"Frederick FudgeyFingers",   owner:"Kevin Schwenger", w: 7,l: 8, pf:1935.58, pa:1935.14}
+  ]}
+];
+/* =========================== end of editable data ========================== */
+
+/* ------------------------------- compute ---------------------------------- */
+const season = SEASONS.map(s=>{
+  const rows = s.standings.map((t,i)=>({
+    team:t.team, owner:t.owner, seed:t.seed, podium:i+1, year:s.year,
+    w:t.w, l:t.l, t:t.t||0, gp:t.w+t.l+(t.t||0), pf:t.pf, pa:t.pa,
+    swing:t.seed-(i+1)
+  }));
+  const gp = rows.reduce((a,r)=>a+r.gp,0);
+  const avgPF = rows.reduce((a,r)=>a+r.pf,0)/gp;
+  const avgPA = rows.reduce((a,r)=>a+r.pa,0)/gp;
+  rows.forEach(r=>{
+    r.pfg=r.pf/r.gp; r.pag=r.pa/r.gp;
+    r.dPF=r.pfg-avgPF; r.dPA=r.pag-avgPA;
+    r.pctPF=r.dPF/avgPF; r.pctPA=r.dPA/avgPA;
+    r.avgPF=avgPF; r.avgPA=avgPA;
+  });
+  return {...s, rows, avgPF, avgPA, teams:rows.length,
+    champ:rows[0], toilet:rows[rows.length-1],
+    topSeed:[...rows].sort((a,b)=>a.seed-b.seed)[0],
+    volume:[...rows].sort((a,b)=>b.dPF-a.dPF)[0],
+    victim:[...rows].sort((a,b)=>b.dPA-a.dPA)[0],
+    worst :[...rows].sort((a,b)=>a.dPF-b.dPF)[0]};
+});
+
+const owners={};
+season.forEach(s=>s.rows.forEach(r=>{ (owners[r.owner] ||= {owner:r.owner,seasons:[]}).seasons.push(r); }));
+Object.values(owners).forEach(o=>{
+  const n=o.seasons.length, sum=f=>o.seasons.reduce((a,x)=>a+f(x),0);
+  o.n=n;
+  o.titles  = o.seasons.filter(x=>x.podium===1).length;
+  o.toilets = o.seasons.filter(x=>x.podium===season.find(s=>s.year===x.year).teams).length;
+  o.topSeeds= o.seasons.filter(x=>x.seed===1).length;
+  o.avgPodium=sum(x=>x.podium)/n;
+  o.avgSeed  =sum(x=>x.seed)/n;
+  o.swing    =sum(x=>x.swing)/n;
+  o.W=sum(x=>x.w); o.L=sum(x=>x.l); o.T=sum(x=>x.t);
+  o.GP=sum(x=>x.gp);
+  o.avgW=o.W/n; o.avgL=o.L/n;
+  o.winPct=o.W/(o.W+o.L);
+  o.totalPF=sum(x=>x.pf);
+  o.dPF=sum(x=>x.dPF)/n;
+  o.dPA=sum(x=>x.dPA)/n;
+});
+const OWNERS=Object.values(owners);
+const LATEST=season[season.length-1];
+
+/* ------------------------------- helpers ---------------------------------- */
+const $=(s,r=document)=>r.querySelector(s);
+const el=h=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild;};
+const n2=v=>v.toFixed(2);
+const sgn=v=>(v>=0?'+':'')+v.toFixed(2);
+const pct=v=>(v*100).toFixed(2)+'%';
+const spct=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%';
+const cls=v=>v>0?'pos':v<0?'neg':'dim';
+const com=v=>v.toLocaleString('en-US',{maximumFractionDigits:0});
+const ord=i=>{const s=['th','st','nd','rd'],v=i%100;return i+(s[(v-20)%10]||s[v]||s[0]);};
+const rec=r=>`${r.w}-${r.l}${r.t?'-'+r.t:''}`;
+const swingTxt=v=>v===0?'—':(v>0?'+':'')+v;
+
+function board(title,cap,rows,cols){
+  return `<div class="card"><h3>${title}</h3><div class="cap">${cap}</div>
+  <div class="scroller"><table><thead><tr><th class="l"></th><th class="l">Owner</th>
+  ${cols.map(c=>`<th>${c.h}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr><td class="rank">${ord(i+1)}</td><td class="l">${r.owner}</td>
+  ${cols.map(c=>`<td class="mono ${c.cls?c.cls(r):''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+const by=(f,dir=-1)=>[...OWNERS].sort((a,b)=>dir*(f(a)-f(b)));
+
+/* -------------------------------- cabinet --------------------------------- */
+$('#eyebrow').textContent=`Est. ${season[0].year} · ${season.length} seasons · ${OWNERS.length} owners`;
+const trophy=$('#trophyShelf'), toiletShelf=$('#toiletShelf');
+season.forEach((s,i)=>{
+  const d=i*45+'ms';
+  trophy.append(el(`<div class="plaque ${s===LATEST?'current':''}" style="animation-delay:${d}">
+    <div class="yr">${s.year}</div><div class="team">${s.champ.team}</div><div class="who">${s.champ.owner}</div>
+    <div class="seed">${ord(s.champ.seed)} seed · ${rec(s.champ)}</div></div>`));
+  toiletShelf.append(el(`<div class="plaque ${s===LATEST?'current':''}" style="animation-delay:${d}">
+    <div class="yr">${s.year}</div><div class="team">${s.toilet.team}</div><div class="who">${s.toilet.owner}</div>
+    <div class="seed">${ord(s.toilet.seed)} seed · ${rec(s.toilet)}</div>
+    ${s.punishment&&s.punishment!=='N/A'?`<div class="pun">${s.punishment}</div>`:''}</div>`));
+});
+for(let y=LATEST.year+1;y<=LATEST.year+1;y++){
+  [trophy,toiletShelf].forEach(sh=>sh.append(el(
+    `<div class="plaque open"><div class="yr">${y}</div><div class="team">Unclaimed</div><div class="who">&nbsp;</div></div>`)));
+}
+
+/* ------------------------------- all-time --------------------------------- */
+const climbs=season.flatMap(s=>s.rows).filter(r=>r.swing!==0).sort((a,b)=>b.swing-a.swing);
+$('#view-alltime').innerHTML=`
+<div class="stat-strip">
+  <div class="stat"><div class="n">${season.length}</div><div class="k">Seasons</div></div>
+  <div class="stat"><div class="n">${com(season.reduce((a,s)=>a+s.rows.reduce((x,r)=>x+r.pf,0),0))}</div><div class="k">Points scored</div></div>
+  <div class="stat"><div class="n">${com(season.reduce((a,s)=>a+s.rows.reduce((x,r)=>x+r.gp,0),0)/2)}</div><div class="k">Games played</div></div>
+  <div class="stat"><div class="n">${season.filter(s=>s.champ.seed===1).length}/${season.length}</div><div class="k">Top seeds that won</div></div>
+  <div class="stat"><div class="n">${n2(LATEST.avgPF)}</div><div class="k">${LATEST.year} league PF/G</div></div>
+</div>
+<div class="grid">
+${board('Average podium finish','Where they end up once the brackets are done. Lower is better.',
+  by(o=>o.avgPodium,1),[{h:'Avg podium',f:o=>n2(o.avgPodium)},{h:'Titles',f:o=>o.titles||'—'},{h:'Toilets',f:o=>o.toilets||'—'},{h:'Seasons',f:o=>o.n}])}
+${board('Average regular season seed','Where they finish week 14, before any bracket.',
+  by(o=>o.avgSeed,1),[{h:'Avg seed',f:o=>n2(o.avgSeed)},{h:'1 seeds',f:o=>o.topSeeds||'—'},{h:'Seasons',f:o=>o.n}])}
+${board('Bracket swing','Seed minus podium, averaged. Positive means they climb once the playoffs start.',
+  by(o=>o.swing),[{h:'Avg swing',f:o=>sgn(o.swing),cls:o=>cls(o.swing)},{h:'Best yr',f:o=>swingTxt(Math.max(...o.seasons.map(x=>x.swing)))},{h:'Worst yr',f:o=>swingTxt(Math.min(...o.seasons.map(x=>x.swing)))}])}
+${board('Average wins &amp; losses','Regular season, per year.',
+  by(o=>o.avgW),[{h:'Avg W',f:o=>n2(o.avgW)},{h:'Avg L',f:o=>n2(o.avgL)},{h:'Record',f:o=>`${o.W}-${o.L}${o.T?'-'+o.T:''}`}])}
+${board('All-time win %','Regular season. Ties excluded from the denominator.',
+  by(o=>o.winPct),[{h:'Win %',f:o=>pct(o.winPct)},{h:'W',f:o=>o.W},{h:'L',f:o=>o.L}])}
+${board('All-time points for','Raw volume, so check the season count before starting an argument.',
+  by(o=>o.totalPF),[{h:'Total PF',f:o=>com(o.totalPF)},{h:'PF/G',f:o=>n2(o.totalPF/o.GP)},{h:'Seasons',f:o=>o.n}])}
+${board('Volume = efficiency?','Career PF/G against the league average of each season they played.',
+  by(o=>o.dPF),[{h:'PF/G vs avg',f:o=>sgn(o.dPF),cls:o=>cls(o.dPF)},{h:'Best yr',f:o=>sgn(Math.max(...o.seasons.map(x=>x.dPF)))},{h:'Worst yr',f:o=>sgn(Math.min(...o.seasons.map(x=>x.dPF)))}])}
+${board('Why did the commish do this to me?','Career PA/G against the league average. Positive means a brutal schedule.',
+  by(o=>o.dPA),[{h:'PA/G vs avg',f:o=>sgn(o.dPA),cls:o=>cls(o.dPA)},{h:'Worst yr',f:o=>sgn(Math.max(...o.seasons.map(x=>x.dPA)))},{h:'Seasons',f:o=>o.n}])}
+</div>
+
+<h2 style="margin:38px 0 4px">Season by season</h2>
+<p class="note">The three league-wide awards, one row per year, calculated against that season's own scoring environment.</p>
+<div class="grid" style="margin-top:20px">
+  <div class="card"><h3>Volume = efficiency? (per season)</h3><div class="cap">Highest PF/G above that year's league average</div>
+  <div class="scroller"><table><thead><tr><th class="l">Year</th><th class="l">Team</th><th class="l">Owner</th><th>PF/G vs avg</th><th>%</th></tr></thead><tbody>
+  ${season.map(s=>`<tr><td class="l mono">${s.year}</td><td class="l">${s.volume.team}</td><td class="l">${s.volume.owner}</td><td class="mono pos">${sgn(s.volume.dPF)}</td><td class="mono pos">${spct(s.volume.pctPF)}</td></tr>`).join('')}
+  </tbody></table></div></div>
+
+  <div class="card"><h3>Why did the commish do this to me? (per season)</h3><div class="cap">Highest PA/G above that year's league average</div>
+  <div class="scroller"><table><thead><tr><th class="l">Year</th><th class="l">Team</th><th class="l">Owner</th><th>PA/G vs avg</th><th>%</th></tr></thead><tbody>
+  ${season.map(s=>`<tr><td class="l mono">${s.year}</td><td class="l">${s.victim.team}</td><td class="l">${s.victim.owner}</td><td class="mono neg">${sgn(s.victim.dPA)}</td><td class="mono neg">${spct(s.victim.pctPA)}</td></tr>`).join('')}
+  </tbody></table></div></div>
+
+  <div class="card"><h3>All-time bad seasons</h3><div class="cap">Furthest below that year's league average PF/G</div>
+  <div class="scroller"><table><thead><tr><th class="l">Year</th><th class="l">Team</th><th class="l">Owner</th><th>PF/G vs avg</th><th>%</th></tr></thead><tbody>
+  ${[...season].sort((a,b)=>a.worst.dPF-b.worst.dPF).map(s=>`<tr><td class="l mono">${s.year}</td><td class="l">${s.worst.team}</td><td class="l">${s.worst.owner}</td><td class="mono neg">${sgn(s.worst.dPF)}</td><td class="mono neg">${spct(s.worst.pctPF)}</td></tr>`).join('')}
+  </tbody></table></div></div>
+
+  <div class="card"><h3>Biggest bracket moves</h3><div class="cap">Every finish that landed more than one spot off its seed</div>
+  <div class="scroller"><table><thead><tr><th class="l">Year</th><th class="l">Team</th><th class="l">Owner</th><th>Seed</th><th>Podium</th><th>Swing</th></tr></thead><tbody>
+  ${climbs.filter(r=>Math.abs(r.swing)>1).sort((a,b)=>Math.abs(b.swing)-Math.abs(a.swing)).map(r=>
+    `<tr><td class="l mono">${r.year}</td><td class="l">${r.team}</td><td class="l">${r.owner}</td>
+     <td class="mono dim">${r.seed}</td><td class="mono">${r.podium}</td><td class="mono ${cls(r.swing)}">${swingTxt(r.swing)}</td></tr>`).join('')}
+  </tbody></table></div></div>
+</div>`;
+
+/* -------------------------------- seasons --------------------------------- */
+let sortMode='podium';
+$('#view-seasons').innerHTML=`<div class="picker" id="yearPick">${[...season].reverse().map(s=>
+  `<button class="chip" data-y="${s.year}" aria-pressed="${s===LATEST}">${s.year}</button>`).join('')}</div><div id="seasonBody"></div>`;
+
+function drawSeason(y){
+  const s=season.find(x=>x.year===y);
+  const rows = sortMode==='podium' ? s.rows : [...s.rows].sort((a,b)=>a.seed-b.seed);
+  $('#seasonBody').innerHTML=`
+  <div class="awards">
+    <div class="award gold"><div class="k">Champion</div><div class="v">${s.champ.team}</div>
+      <div class="d">${s.champ.owner} · ${ord(s.champ.seed)} seed · ${rec(s.champ)}</div></div>
+    <div class="award"><div class="k">Regular season 1 seed</div><div class="v">${s.topSeed.team}</div>
+      <div class="d">${s.topSeed.owner} · ${rec(s.topSeed)} · finished ${ord(s.topSeed.podium)}</div></div>
+    <div class="award green"><div class="k">Most points vs field</div><div class="v">${s.volume.team}</div>
+      <div class="d">${sgn(s.volume.dPF)} PF/G · ${spct(s.volume.pctPF)}</div></div>
+    <div class="award blood"><div class="k">Toilet + punishment</div><div class="v">${s.toilet.team}</div>
+      <div class="d">${s.toilet.owner}${s.punishment&&s.punishment!=='N/A'?' · '+s.punishment:''}</div></div>
+  </div>
+  <div class="card">
+    <h3>${s.year}</h3>
+    <div class="cap">${s.teams} teams · ${s.rows[0].gp} games · league average ${n2(s.avgPF)} PF/G</div>
+    <div class="sortbar"><span class="lbl">Order by</span>
+      <button class="chip" data-sort="podium" aria-pressed="${sortMode==='podium'}">Final podium</button>
+      <button class="chip" data-sort="seed" aria-pressed="${sortMode==='seed'}">Regular season</button>
+    </div>
+    <div class="scroller"><table><thead><tr>
+    <th class="l">Seed</th><th class="l">Podium</th><th class="l">Team</th><th class="l">Owner</th>
+    <th>Swing</th><th>W-L</th><th>PF</th><th>PA</th><th>PF/G</th><th>PA/G</th><th>PF/G vs avg</th><th>PA/G vs avg</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td class="rank">${r.seed}</td><td class="rank" style="color:var(--parchment)">${r.podium}</td>
+    <td class="l">${r.team}</td><td class="l">${r.owner}</td>
+    <td class="mono ${cls(r.swing)}">${swingTxt(r.swing)}</td>
+    <td class="mono">${rec(r)}</td><td class="mono">${n2(r.pf)}</td><td class="mono">${n2(r.pa)}</td>
+    <td class="mono">${n2(r.pfg)}</td><td class="mono">${n2(r.pag)}</td>
+    <td class="mono ${cls(r.dPF)}">${sgn(r.dPF)}</td><td class="mono ${cls(r.dPA)}">${sgn(r.dPA)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="note" style="margin:14px 0 0">Seed is the regular season finish; podium is where the brackets left them.
+    They come apart most in the years the last two weeks decided a four-way race at both ends.</p>
+  </div>`;
+  $('#seasonBody').querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;drawSeason(y);});
+}
+$('#yearPick').addEventListener('click',e=>{
+  const b=e.target.closest('[data-y]'); if(!b)return;
+  [...e.currentTarget.children].forEach(c=>c.setAttribute('aria-pressed',c===b));
+  drawSeason(+b.dataset.y);
+});
+drawSeason(LATEST.year);
+
+/* --------------------------------- owners --------------------------------- */
+$('#view-owners').innerHTML=`<div class="picker" id="ownerPick">${by(o=>o.avgPodium,1).map((o,i)=>
+  `<button class="chip" data-o="${o.owner}" aria-pressed="${i===0}">${o.owner}</button>`).join('')}</div><div id="ownerBody"></div>`;
+function drawOwner(name){
+  const o=owners[name];
+  $('#ownerBody').innerHTML=`
+  <div class="stat-strip">
+    <div class="stat"><div class="n">${o.titles}</div><div class="k">Titles</div></div>
+    <div class="stat"><div class="n">${o.toilets}</div><div class="k">Toilets</div></div>
+    <div class="stat"><div class="n">${n2(o.avgSeed)}</div><div class="k">Avg seed</div></div>
+    <div class="stat"><div class="n">${n2(o.avgPodium)}</div><div class="k">Avg podium</div></div>
+    <div class="stat"><div class="n">${pct(o.winPct)}</div><div class="k">Win %</div></div>
+    <div class="stat"><div class="n">${sgn(o.dPF)}</div><div class="k">PF/G vs avg</div></div>
+  </div>
+  <div class="card"><h3>${name}</h3>
+  <div class="cap">${o.n} season${o.n>1?'s':''} · ${o.W}-${o.L}${o.T?'-'+o.T:''} · ${com(o.totalPF)} career points · bracket swing ${sgn(o.swing)}</div>
+  <div class="scroller"><table><thead><tr>
+  <th class="l">Year</th><th class="l">Team</th><th>Seed</th><th>Podium</th><th>Swing</th><th>W-L</th>
+  <th>PF</th><th>PF/G</th><th>Lg avg</th><th>vs avg</th><th>PA</th><th>PA/G</th><th>Lg avg</th><th>vs avg</th></tr></thead><tbody>
+  ${o.seasons.map(x=>`<tr><td class="l mono">${x.year}</td><td class="l">${x.team}</td>
+  <td class="mono dim">${x.seed}</td><td class="mono">${x.podium}</td><td class="mono ${cls(x.swing)}">${swingTxt(x.swing)}</td>
+  <td class="mono">${rec(x)}</td><td class="mono">${n2(x.pf)}</td><td class="mono">${n2(x.pfg)}</td>
+  <td class="mono dim">${n2(x.avgPF)}</td><td class="mono ${cls(x.dPF)}">${sgn(x.dPF)}</td>
+  <td class="mono">${n2(x.pa)}</td><td class="mono">${n2(x.pag)}</td>
+  <td class="mono dim">${n2(x.avgPA)}</td><td class="mono ${cls(x.dPA)}">${sgn(x.dPA)}</td></tr>`).join('')}
+  <tr style="border-top:1px solid var(--rule)">
+  <td class="l mono" style="color:var(--brass)">Career</td><td class="l"></td>
+  <td class="mono dim">${n2(o.avgSeed)}</td><td class="mono">${n2(o.avgPodium)}</td><td class="mono ${cls(o.swing)}">${sgn(o.swing)}</td>
+  <td class="mono">${n2(o.avgW)}-${n2(o.avgL)}</td><td class="mono">${com(o.totalPF)}</td>
+  <td class="mono">${n2(o.totalPF/o.GP)}</td><td></td><td class="mono ${cls(o.dPF)}">${sgn(o.dPF)}</td>
+  <td colspan="3"></td><td class="mono ${cls(o.dPA)}">${sgn(o.dPA)}</td></tr>
+  </tbody></table></div></div>`;
+}
+$('#ownerPick').addEventListener('click',e=>{
+  const b=e.target.closest('[data-o]'); if(!b)return;
+  [...e.currentTarget.children].forEach(c=>c.setAttribute('aria-pressed',c===b));
+  drawOwner(b.dataset.o);
+});
+drawOwner(by(o=>o.avgPodium,1)[0].owner);
+
+/* ---------------------------------- tabs ---------------------------------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
+  document.querySelectorAll('.view').forEach(v=>v.hidden = v.id!=='view-'+t.dataset.view);
+});
+</script>
