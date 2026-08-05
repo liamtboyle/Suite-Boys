@@ -155,7 +155,7 @@ const SEASONS = [
     {seed:7,  team:"Gedout Miswump",          owner:"Finn Kirvan",     w: 5,l: 7, pf:1380.92, pa:1475.44},
     {seed:8,  team:"CollyP Camles",           owner:"Sean Sheridan",   w: 5,l: 7, pf:1464.26, pa:1591.48}
   ]},
-{ year:2020, punishment:"Refill Brita with Shot Glass",
+{ year:2020, punishment:"Refill Brita with Shot Glass", toiletTeam:"Gedout Miswump",
   standings:[
     {seed:4,  team:"Freddie's Freakshows",    owner:"Matt Edwards",    w: 8,l: 6, pf:1956.06, pa:1874.64},
     {seed:3,  team:"CollyP Camles",           owner:"Sean Sheridan",   w: 9,l: 5, pf:1688.68, pa:1659.64},
@@ -253,7 +253,8 @@ const season = SEASONS.map(s=>{
     r.avgPF=avgPF; r.avgPA=avgPA;
   });
   return {...s, rows, avgPF, avgPA, teams:rows.length,
-    champ:rows[0], toilet:rows[rows.length-1],
+    champ:rows[0],
+    toilet: (s.toiletTeam && rows.find(r=>r.team===s.toiletTeam)) || rows[rows.length-1],
     topSeed:[...rows].sort((a,b)=>a.seed-b.seed)[0],
     volume:[...rows].sort((a,b)=>b.dPF-a.dPF)[0],
     victim:[...rows].sort((a,b)=>b.dPA-a.dPA)[0],
@@ -266,7 +267,10 @@ Object.values(owners).forEach(o=>{
   const n=o.seasons.length, sum=f=>o.seasons.reduce((a,x)=>a+f(x),0);
   o.n=n;
   o.titles  = o.seasons.filter(x=>x.podium===1).length;
-  o.toilets = o.seasons.filter(x=>x.podium===season.find(s=>s.year===x.year).teams).length;
+  o.toilets = o.seasons.filter(x=>{
+    const t=season.find(s=>s.year===x.year).toilet;
+    return t.year===x.year && t.team===x.team;
+  }).length;
   o.topSeeds= o.seasons.filter(x=>x.seed===1).length;
   o.avgPodium=sum(x=>x.podium)/n;
   o.avgSeed  =sum(x=>x.seed)/n;
