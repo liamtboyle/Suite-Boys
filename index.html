@@ -110,6 +110,10 @@ tr:last-child td{border-bottom:0}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 14px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:9px;height:9px;border-radius:1px;display:inline-block}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--parchment)}
+th.sortable.on{color:var(--brass)}
+#tendWrap{display:contents}
 
 footer{border-top:1px solid var(--rule);padding:22px 0 44px;color:var(--muted);font-size:12px}
 </style>
@@ -1027,10 +1031,7 @@ ${board('League winners','Ceiling, not floor. A smash is a pick worth +100 or mo
   [{h:'Top 3',f:o=>sgn1(o.top3),cls:o=>cls(o.top3)},{h:'Smashes',f:o=>o.smashes||'—'},
    {h:'Hits',f:o=>o.hits||'—'},{h:'Best pick',f:o=>`${o.best.name} ${sgn1(o.best.poe)}`},
    {h:'Total POE',f:o=>sgn1(o.poe),cls:o=>cls(o.poe)}])}
-${board('Draft tendencies','Average overall pick at which they took each one, across both drafts. Lower is earlier.',
-  [...DOWNERS].sort((a,b)=>(a.tend['First QB']??999)-(b.tend['First QB']??999)),
-  [...TENDENCY.map(([label])=>({h:label,f:o=>o.tend[label]===null?'—':'#'+Math.round(o.tend[label])})),
-   {h:'Earliest QB',f:o=>o.earliestQB?'#'+o.earliestQB:'—'}])}
+<div id="tendWrap"></div>
 <div class="card"><h3>Positional runs</h3>
   <div class="cap">The overall pick at which each position ran dry — where the Nth player at that spot came off the board.</div>
   <div class="scroller"><table><thead><tr><th class="l">Milestone</th>
@@ -1053,6 +1054,41 @@ ${board('Draft tendencies','Average overall pick at which they took each one, ac
   `<button class="chip" data-y="${d.year}" aria-pressed="${i===0}">${d.year}</button>`).join('')}</div>
 <div id="draftBody"></div>`;
 
+/* tendencies board — every column is a ranking of its own, so it sorts by any of them */
+const tendCols=[...TENDENCY.map(([label])=>label),'Earliest QB'];
+const tendVal=(o,k)=>k==='Earliest QB'?o.earliestQB:o.tend[k];
+let tendSort={key:'First QB',dir:1};
+function drawTendencies(){
+  const rows=[...DOWNERS].sort((a,b)=>{
+    const x=tendVal(a,tendSort.key), y=tendVal(b,tendSort.key);
+    if(x==null&&y==null)return 0;
+    if(x==null)return 1;                 /* never took one — always last */
+    if(y==null)return -1;
+    return tendSort.dir*(x-y);
+  });
+  $('#tendWrap').innerHTML=`<div class="card"><h3>Draft tendencies</h3>
+  <div class="cap">Average overall pick at which they took each one, across both drafts. Lower is earlier —
+  click any column to rank by it.</div>
+  <div class="scroller"><table><thead><tr><th class="l"></th><th class="l">Owner</th>
+  ${tendCols.map(c=>`<th class="sortable${c===tendSort.key?' on':''}" data-k="${c}" role="button" tabindex="0"
+    aria-sort="${c===tendSort.key?(tendSort.dir>0?'ascending':'descending'):'none'}">${c}${
+    c===tendSort.key?(tendSort.dir>0?' ▲':' ▼'):''}</th>`).join('')}
+  </tr></thead><tbody>
+  ${rows.map((o,i)=>`<tr><td class="rank">${ord(i+1)}</td><td class="l">${o.owner}</td>
+  ${tendCols.map(c=>{const v=tendVal(o,c);
+    return `<td class="mono${c===tendSort.key?'':' dim'}">${v==null?'—':'#'+Math.round(v)}</td>`;}).join('')}
+  </tr>`).join('')}
+  </tbody></table></div></div>`;
+  $('#tendWrap').querySelectorAll('[data-k]').forEach(th=>{
+    const go=()=>{const k=th.dataset.k;
+      tendSort = tendSort.key===k ? {key:k,dir:-tendSort.dir} : {key:k,dir:1};
+      drawTendencies();};
+    th.onclick=go;
+    th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};
+  });
+}
+drawTendencies();
+
 function drawDraft(y){
   const d=draft.find(x=>x.year===y);
   $('#draftBody').innerHTML=`
@@ -1072,12 +1108,12 @@ function drawDraft(y){
     ${draftBoard(d)}
   </div>
   <div class="grid" style="margin-top:26px">
-  ${board(`${d.year} draft value`,'Value over expectation for that season alone, with where the draft ranked them against where their scoring actually ranked.',
+  ${board(`${d.year} draft value`,'Value over expectation for that season alone. A hit is a pick worth +50 or more, a miss −50 or worse.',
     [...d.managers].sort((a,b)=>b.poe-a.poe),
-    [{h:'POE',f:m=>sgn1(m.poe),cls:m=>cls(m.poe)},{h:'Hits',f:m=>m.hits||'—'},{h:'Misses',f:m=>m.misses||'—'},
-     {h:'Draft',f:m=>ord(m.draftRank)},{h:'Scoring',f:m=>m.pfRank?ord(m.pfRank):'—'},
-     {h:'Gap',f:m=>m.gap===null?'—':swingTxt(m.gap),cls:m=>cls(m.gap)},
-     {h:'Best pick',f:m=>`${m.best.name} ${sgn1(m.best.poe)}`}])}
+    [{h:'POE',f:m=>sgn1(m.poe),cls:m=>cls(m.poe)},{h:'POE/pick',f:m=>sgn1(m.poePer),cls:m=>cls(m.poePer)},
+     {h:'Hits',f:m=>m.hits||'—'},{h:'Misses',f:m=>m.misses||'—'},
+     {h:'Best pick',f:m=>`${m.best.name} ${sgn1(m.best.poe)}`},
+     {h:'Worst pick',f:m=>`${m.worst.name} ${sgn1(m.worst.poe)}`}])}
   ${board(`${d.year} slot vs. finish`,'Where they drafted from vs. where the season actually left them. One year is not a trend.',
     [...d.managers].sort((a,b)=>a.slot-b.slot),
     [{h:'Slot',f:m=>m.slot},{h:'Seed',f:m=>m.row?m.row.seed:'—'},{h:'Podium',f:m=>m.row?m.row.podium:'—'},
