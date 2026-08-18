@@ -97,6 +97,20 @@ tr:last-child td{border-bottom:0}
 .stat .n{font-family:Cinzel,serif;font-size:26px;color:var(--brass)}
 .stat .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 
+/* ------------------------------- draft board ------------------------------ */
+.dboard{display:grid;grid-template-columns:38px repeat(var(--cols),minmax(118px,1fr));gap:4px;min-width:max-content}
+.dboard .hd{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 2px 7px;border-bottom:1px solid var(--rule);line-height:1.4}
+.dboard .hd b{display:block;font-family:Archivo,sans-serif;font-weight:500;font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--parchment)}
+.dboard .hd .fin{display:block;margin-top:3px;font-family:"IBM Plex Mono",monospace;color:var(--brass)}
+.dboard .hd .fin.bad{color:var(--oxblood)}
+.dboard .rd{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--brass-dim);align-self:center;text-align:right;padding-right:2px}
+.dcell{border-left:2px solid var(--rule);padding:5px 8px;min-height:46px;background:rgba(43,34,26,.35)}
+.dcell .dp{font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcell .dm{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 14px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:1px;display:inline-block}
+
 footer{border-top:1px solid var(--rule);padding:22px 0 44px;color:var(--muted);font-size:12px}
 </style>
 
@@ -118,12 +132,14 @@ footer{border-top:1px solid var(--rule);padding:22px 0 44px;color:var(--muted);f
   <button class="tab" role="tab" data-view="alltime" aria-selected="true">All-Time</button>
   <button class="tab" role="tab" data-view="seasons" aria-selected="false">Seasons</button>
   <button class="tab" role="tab" data-view="owners" aria-selected="false">Owners</button>
+  <button class="tab" role="tab" data-view="drafts" aria-selected="false">Drafts</button>
 </div></div></nav>
 
 <main class="wrap">
   <section class="view" id="view-alltime"></section>
   <section class="view" id="view-seasons" hidden></section>
   <section class="view" id="view-owners" hidden></section>
+  <section class="view" id="view-drafts" hidden></section>
 </main>
 
 <footer class="wrap">
@@ -234,6 +250,374 @@ const SEASONS = [
     {seed:7,  team:"Frederick FudgeyFingers",   owner:"Kevin Schwenger", w: 7,l: 8, pf:1935.58, pa:1935.14}
   ]}
 ];
+/* ============================================================================
+   DRAFT DATA — pulled from the Sleeper API (draft ids 1130621136498409472 for
+   2024 and 1254158986106642432 for 2025). Both drafts: 10 teams, 17 rounds,
+   snake, full PPR, starters QB/RB/RB/WR/WR/WR/TE/FLEX/K/DEF + 7 bench.
+
+   `order` is the draft board left to right, so order[slot-1] is the manager who
+   owned that column. Picks are listed in overall pick order, which is all the
+   board needs: round and slot are derived from the snake below.
+
+   Each pick is [player, position, NFL team, season PPR points, expected points].
+   Expected is what that slot in the positional run typically returns — the 5th
+   RB off the board is judged against other 5th RBs, not against quarterbacks —
+   fitted across both drafts and then rescaled to each season's own scoring
+   level. Points scored come from the season totals in the same Sleeper pull.
+   ========================================================================== */
+const DRAFTS = [
+{ year:2024, rounds:17, teams:10, scoring:"Full PPR", type:"snake",
+  order:["Nick Egan","Matt Lawson","Sean Sheridan","Finn Kirvan","Sahil Sardesai","Craig Certo","Matt Edwards","Justin Cargiulo","Kevin Schwenger","Liam Boyle"],
+  // [player, pos, nfl team, season PPR points, expected points for that positional draft slot]
+  picks:[
+  ["Tyreek Hill","WR","MIA",218.2,290.7],
+  ["Christian McCaffrey","RB","SF",47.8,269.8],
+  ["CeeDee Lamb","WR","DAL",263.4,286.9],
+  ["Bijan Robinson","RB","ATL",341.7,268.7],
+  ["Justin Jefferson","WR","MIN",317.5,278.5],
+  ["Amon-Ra St. Brown","WR","DET",316.2,288.7],
+  ["Breece Hall","RB","NYJ",240.9,283.5],
+  ["Ja'Marr Chase","WR","CIN",403.0,273.3],
+  ["Garrett Wilson","WR","NYJ",251.9,263.6],
+  ["A.J. Brown","WR","PHI",216.9,259.8],
+  ["Jonathan Taylor","RB","IND",244.7,320.0],
+  ["Saquon Barkley","RB","PHI",355.3,299.1],
+  ["Jahmyr Gibbs","RB","DET",362.9,290.0],
+  ["Puka Nacua","WR","LAR",206.6,246.5],
+  ["Drake London","WR","ATL",280.8,224.7],
+  ["Travis Etienne","RB","JAX",130.2,280.6],
+  ["Marvin Harrison","WR","ARI",196.5,191.4],
+  ["Kyren Williams","RB","LAR",272.1,270.9],
+  ["Davante Adams","WR","LV",241.3,190.9],
+  ["Travis Kelce","TE","KC",195.4,201.1],
+  ["Josh Jacobs","RB","GB",293.1,234.5],
+  ["Chris Olave","WR","NO",76.7,178.4],
+  ["De'Von Achane","RB","MIA",299.9,261.9],
+  ["Josh Allen","QB","BUF",385.0,300.7],
+  ["Isiah Pacheco","RB","KC",56.9,256.4],
+  ["Derrick Henry","RB","BAL",336.4,259.2],
+  ["Brandon Aiyuk","WR","SF",62.4,170.8],
+  ["Deebo Samuel","WR","SF",153.6,155.1],
+  ["Sam LaPorta","TE","DET",174.6,185.8],
+  ["Jaylen Waddle","WR","MIA",149.6,175.8],
+  ["Cooper Kupp","WR","LAR",175.0,169.8],
+  ["Mike Evans","WR","TB",240.4,177.1],
+  ["DJ Moore","WR","CHI",238.1,186.6],
+  ["Nico Collins","WR","HOU",210.6,193.7],
+  ["Patrick Mahomes","QB","KC",294.0,301.1],
+  ["Michael Pittman","WR","IND",165.8,199.5],
+  ["Stefon Diggs","WR","HOU",121.9,202.4],
+  ["Trey McBride","TE","ARI",249.8,179.4],
+  ["Rachaad White","RB","TB",199.6,248.1],
+  ["Jalen Hurts","QB","PHI",320.1,297.5],
+  ["James Cook","RB","BUF",266.7,237.7],
+  ["Lamar Jackson","QB","BAL",434.4,277.0],
+  ["Alvin Kamara","RB","NO",265.3,207.7],
+  ["Kenneth Walker","RB","SEA",181.2,197.9],
+  ["Zay Flowers","WR","BAL",209.5,211.3],
+  ["DK Metcalf","WR","SEA",191.2,217.5],
+  ["C.J. Stroud","QB","HOU",232.4,272.4],
+  ["Joe Mixon","RB","HOU",240.5,176.6],
+  ["Malik Nabers","WR","NYG",273.6,210.1],
+  ["Mark Andrews","TE","BAL",188.8,177.3],
+  ["DeVonta Smith","WR","PHI",199.4,212.9],
+  ["Amari Cooper","WR","CLE",122.7,219.6],
+  ["Caleb Williams","QB","CHI",260.5,292.1],
+  ["Keenan Allen","WR","CHI",185.4,191.2],
+  ["Aaron Jones","RB","MIN",241.6,175.4],
+  ["Kyle Pitts","TE","ATL",131.2,158.2],
+  ["George Kittle","TE","SF",236.6,137.5],
+  ["George Pickens","WR","PIT",164.4,183.6],
+  ["Tank Dell","WR","HOU",140.0,189.8],
+  ["Tee Higgins","WR","CIN",222.1,174.4],
+  ["D'Andre Swift","RB","CHI",214.5,188.9],
+  ["Dalton Kincaid","TE","BUF",100.8,127.5],
+  ["Terry McLaurin","WR","WAS",267.8,146.2],
+  ["Rashee Rice","WR","KC",65.9,142.7],
+  ["James Conner","RB","ARI",254.8,172.0],
+  ["Evan Engram","TE","JAX",89.5,137.3],
+  ["David Montgomery","RB","DET",221.7,173.6],
+  ["Rome Odunze","WR","CHI",144.9,136.1],
+  ["Christian Kirk","WR","JAX",70.9,128.3],
+  ["Jonathon Brooks","RB","CAR",7.5,160.3],
+  ["Diontae Johnson","WR","CAR",89.1,140.6],
+  ["Rhamondre Stevenson","RB","NE",175.9,146.0],
+  ["Jake Ferguson","TE","DAL",104.4,124.8],
+  ["Zamir White","RB","LV",29.3,126.4],
+  ["Chris Godwin","WR","TB",137.8,169.7],
+  ["Calvin Ridley","WR","TEN",199.2,189.0],
+  ["Jayden Reed","WR","GB",197.0,202.9],
+  ["Brock Bowers","TE","LV",262.7,128.6],
+  ["Xavier Worthy","WR","KC",187.2,208.5],
+  ["Jordan Addison","WR","MIN",212.5,189.9],
+  ["Anthony Richardson","QB","IND",175.4,292.9],
+  ["Tony Pollard","RB","TEN",200.7,129.5],
+  ["Kyler Murray","QB","ARI",308.2,270.6],
+  ["Raheem Mostert","RB","MIA",70.9,116.2],
+  ["Ladd McConkey","WR","LAC",240.9,181.7],
+  ["Najee Harris","RB","PIT",204.6,136.7],
+  ["Zack Moss","RB","CIN",81.9,116.8],
+  ["Javonte Williams","RB","DEN",157.9,112.3],
+  ["Keon Coleman","WR","BUF",111.5,169.4],
+  ["Tyjae Spears","RB","TEN",113.6,122.6],
+  ["Jayden Daniels","QB","WAS",364.8,282.8],
+  ["Jordan Love","QB","GB",244.9,290.8],
+  ["Joe Burrow","QB","CIN",381.8,284.3],
+  ["Jaxon Smith-Njigba","WR","SEA",253.0,146.3],
+  ["Tua Tagovailoa","QB","MIA",188.6,270.4],
+  ["Devin Singletary","RB","NYG",96.6,136.2],
+  ["Brock Purdy","QB","SF",278.9,300.6],
+  ["DeAndre Hopkins","WR","TEN",147.0,142.1],
+  ["Nick Chubb","RB","CLE",63.3,126.4],
+  ["Hollywood Brown","WR","KC",18.1,159.9],
+  ["Austin Ekeler","RB","WAS",132.3,152.7],
+  ["Christian Watson","WR","GB",105.3,162.6],
+  ["Brian Thomas","WR","JAX",284.0,169.1],
+  ["Jameson Williams","WR","DET",212.2,179.4],
+  ["Dak Prescott","QB","DAL",124.5,276.2],
+  ["Courtland Sutton","WR","DEN",240.3,162.4],
+  ["T.J. Hockenson","TE","MIN",86.5,135.6],
+  ["Dalton Schultz","TE","HOU",118.2,139.3],
+  ["Brian Robinson","RB","WAS",159.8,159.7],
+  ["Chase Brown","RB","CIN",255.0,156.5],
+  ["David Njoku","TE","CLE",148.5,118.2],
+  ["Gus Edwards","RB","LAC",64.1,139.1],
+  ["Romeo Doubs","WR","GB",132.1,150.0],
+  ["Jerome Ford","RB","CLE",134.0,142.2],
+  ["Curtis Samuel","WR","BUF",63.7,137.9],
+  ["Blake Corum","RB","LAR",33.5,111.4],
+  ["Dallas Goedert","TE","PHI",103.6,131.4],
+  ["Jaylen Warren","RB","PIT",124.1,103.7],
+  ["Tyler Lockett","WR","SEA",121.0,146.5],
+  ["Ezekiel Elliott","RB","DAL",57.5,89.6],
+  ["Cole Kmet","TE","CHI",120.4,118.2],
+  ["J.K. Dobbins","RB","LAC",191.8,101.3],
+  ["Jakobi Meyers","WR","LV",218.0,129.2],
+  ["Trey Benson","RB","ARI",47.0,96.9],
+  ["Pat Freiermuth","TE","PIT",168.3,111.9],
+  ["Jerry Jeudy","WR","CLE",240.9,142.3],
+  ["Luke Musgrave","TE","GB",11.5,114.9],
+  ["Chuba Hubbard","RB","CAR",241.6,109.5],
+  ["Rico Dowdle","RB","DAL",197.8,94.5],
+  ["Mike Williams","WR","NYJ",56.8,121.3],
+  ["Joshua Palmer","WR","LAC",107.4,109.1],
+  ["Adonai Mitchell","WR","IND",53.8,77.3],
+  ["San Francisco 49ers","DEF","SF",93.0,113.8],
+  ["Xavier Legette","WR","CAR",125.1,89.5],
+  ["Justin Tucker","K","BAL",133.0,151.3],
+  ["Ja'Lynn Polk","WR","NE",32.7,76.1],
+  ["Harrison Butker","K","KC",94.0,142.6],
+  ["Khalil Shakir","WR","BUF",182.5,88.4],
+  ["Brandon Aubrey","K","DAL",185.0,138.3],
+  ["Evan McPherson","K","CIN",87.0,137.2],
+  ["Zach Charbonnet","RB","SEA",186.9,101.8],
+  ["Gabe Davis","WR","JAX",53.9,81.4],
+  ["Justin Herbert","QB","LAC",288.4,272.5],
+  ["New York Jets","DEF","NYJ",104.0,117.5],
+  ["MarShawn Lloyd","RB","GB",2.8,76.5],
+  ["Ty Chandler","RB","MIN",28.4,79.6],
+  ["Ricky Pearsall","WR","SF",93.5,85.0],
+  ["Younghoe Koo","K","ATL",111.0,129.5],
+  ["Ben Sinnott","TE","WAS",13.8,119.6],
+  ["Jaylen Wright","RB","MIA",26.7,73.5],
+  ["Jaleel McLaughlin","RB","DEN",97.2,103.8],
+  ["Dallas Cowboys","DEF","DAL",123.0,112.9],
+  ["Baltimore Ravens","DEF","BAL",129.0,116.8],
+  ["Ka'imi Fairbairn","K","HOU",164.0,124.7],
+  ["Cade Otton","TE","TB",140.6,102.6],
+  ["Cleveland Browns","DEF","CLE",88.0,115.5],
+  ["Rashid Shaheed","WR","NO",79.8,82.1],
+  ["Jake Elliott","K","PHI",132.0,126.8],
+  ["Isaiah Likely","TE","BAL",123.7,107.5],
+  ["Pittsburgh Steelers","DEF","PIT",158.0,108.8],
+  ["Taysom Hill","TE","NO",104.3,116.4],
+  ["Tampa Bay Buccaneers","DEF","TB",112.0,101.9],
+  ["Miami Dolphins","DEF","MIA",86.0,104.4],
+  ["Dontayvion Wicks","WR","GB",110.5,86.6],
+  ["Cameron Dicker","K","LAC",173.0,128.6],
+  ["Washington Commanders","DEF","WAS",98.0,99.4],
+  ["Josh Downs","WR","IND",183.5,85.5],
+  ["Brandin Cooks","WR","DAL",69.6,94.3],
+  ["Tyler Allgeier","RB","ATL",106.2,96.9],
+  ["Bucky Irving","RB","TB",244.4,109.9]
+  ]},
+{ year:2025, rounds:17, teams:10, scoring:"Full PPR", type:"snake",
+  order:["Matt Edwards","Matt Lawson","Kevin Schwenger","Finn Kirvan","Craig Certo","Liam Boyle","Nick Egan","Justin Cargiulo","Sahil Sardesai","Sean Sheridan"],
+  // [player, pos, nfl team, season PPR points, expected points for that positional draft slot]
+  picks:[
+  ["Ja'Marr Chase","WR","CIN",313.6,255.3],
+  ["Bijan Robinson","RB","ATL",370.8,262.0],
+  ["Saquon Barkley","RB","PHI",232.3,260.9],
+  ["Jahmyr Gibbs","RB","DET",366.9,275.3],
+  ["Amon-Ra St. Brown","WR","DET",324.0,252.0],
+  ["CeeDee Lamb","WR","DAL",200.9,244.7],
+  ["Justin Jefferson","WR","MIN",201.5,253.5],
+  ["Malik Nabers","WR","NYG",57.1,240.0],
+  ["Puka Nacua","WR","LAR",375.0,231.5],
+  ["Derrick Henry","RB","BAL",279.5,310.7],
+  ["Nico Collins","WR","HOU",226.2,228.2],
+  ["De'Von Achane","RB","MIA",322.8,290.4],
+  ["Brock Bowers","TE","LV",176.2,223.6],
+  ["A.J. Brown","WR","PHI",220.3,216.5],
+  ["Christian McCaffrey","RB","SF",416.6,281.5],
+  ["Josh Jacobs","RB","GB",237.1,272.4],
+  ["Drake London","WR","ATL",201.9,197.4],
+  ["Ashton Jeanty","RB","LV",245.1,263.0],
+  ["Brian Thomas","WR","JAX",138.8,168.1],
+  ["Bucky Irving","RB","TB",138.5,227.7],
+  ["Chase Brown","RB","CIN",282.6,254.3],
+  ["Jonathan Taylor","RB","IND",362.3,249.0],
+  ["Ladd McConkey","WR","LAC",180.9,167.7],
+  ["Josh Allen","QB","BUF",374.6,274.7],
+  ["Trey McBride","TE","ARI",315.9,206.6],
+  ["Tyreek Hill","WR","MIA",53.5,156.7],
+  ["James Cook","RB","BUF",302.2,251.6],
+  ["Lamar Jackson","QB","BAL",221.9,275.1],
+  ["Kyren Williams","RB","LAR",263.3,240.9],
+  ["Jaxon Smith-Njigba","WR","SEA",359.9,150.0],
+  ["George Kittle","TE","SF",161.5,199.5],
+  ["Jayden Daniels","QB","WAS",117.3,271.8],
+  ["Tee Higgins","WR","CIN",211.6,136.2],
+  ["Joe Burrow","QB","CIN",139.5,253.1],
+  ["Kenneth Walker","RB","SEA",191.9,230.8],
+  ["Terry McLaurin","WR","WAS",114.2,154.4],
+  ["Breece Hall","RB","NYJ",207.7,201.6],
+  ["Jalen Hurts","QB","PHI",305.1,248.9],
+  ["Garrett Wilson","WR","NYJ",99.5,149.2],
+  ["Mike Evans","WR","TB",84.8,155.6],
+  ["Marvin Harrison","WR","ARI",127.8,163.9],
+  ["Davante Adams","WR","LAR",222.9,170.2],
+  ["DK Metcalf","WR","PIT",187.2,175.3],
+  ["Sam LaPorta","TE","DET",106.9,197.1],
+  ["Jared Goff","QB","DET",305.1,266.9],
+  ["Omarion Hampton","RB","LAC",135.7,192.2],
+  ["Alvin Kamara","RB","NO",100.7,171.5],
+  ["Chuba Hubbard","RB","CAR",125.4,170.3],
+  ["James Conner","RB","ARI",33.3,183.4],
+  ["Courtland Sutton","WR","DEN",219.7,177.8],
+  ["TreVeyon Henderson","RB","NE",206.2,167.0],
+  ["DJ Moore","WR","CHI",170.2,185.6],
+  ["DeVonta Smith","WR","PHI",201.8,191.0],
+  ["Zay Flowers","WR","BAL",243.3,184.6],
+  ["Tetairoa McMillan","WR","CAR",211.4,187.0],
+  ["Rashee Rice","WR","KC",150.1,192.9],
+  ["Jameson Williams","WR","DET",219.9,167.9],
+  ["George Pickens","WR","DAL",291.9,161.2],
+  ["Xavier Worthy","WR","KC",109.9,166.7],
+  ["D'Andre Swift","RB","CHI",228.6,168.5],
+  ["Patrick Mahomes","QB","KC",296.7,267.6],
+  ["David Montgomery","RB","DET",166.9,155.7],
+  ["RJ Harvey","RB","DEN",206.6,141.8],
+  ["Cooper Kupp","WR","SEA",117.3,153.1],
+  ["Isiah Pacheco","RB","KC",87.3,122.7],
+  ["Travis Hunter","WR","JAX",63.8,128.4],
+  ["Travis Kelce","TE","KC",193.2,175.9],
+  ["Aaron Jones","RB","MIN",118.7,125.7],
+  ["Jaylen Waddle","WR","MIA",194.1,125.4],
+  ["Calvin Ridley","WR","TEN",47.3,119.6],
+  ["Rome Odunze","WR","CHI",146.1,112.7],
+  ["Tony Pollard","RB","TEN",185.8,112.9],
+  ["Deebo Samuel","WR","WAS",188.2,123.5],
+  ["Joe Mixon","RB","HOU",0.0,132.7],
+  ["Jerry Jeudy","WR","CLE",120.7,149.1],
+  ["Quinshon Judkins","RB","CLE",169.8,113.4],
+  ["Bo Nix","QB","DEN",315.8,247.2],
+  ["Jakobi Meyers","WR","LV",175.8,166.0],
+  ["T.J. Hockenson","TE","MIN",112.8,152.9],
+  ["Tyler Warren","TE","IND",188.5,141.8],
+  ["Chris Olave","WR","NO",269.0,178.2],
+  ["Tyrone Tracy","RB","NYG",160.8,109.0],
+  ["Evan Engram","TE","DEN",102.8,152.7],
+  ["Brandon Aubrey","K","DAL",180.6,148.8],
+  ["Stefon Diggs","WR","NE",210.3,183.1],
+  ["Emeka Egbuka","WR","TB",195.7,166.8],
+  ["Kaleb Johnson","RB","PIT",8.8,119.0],
+  ["Matthew Golden","WR","GB",70.0,159.6],
+  ["Ricky Pearsall","WR","SF",88.6,148.8],
+  ["J.K. Dobbins","RB","DEN",115.9,132.2],
+  ["Josh Downs","WR","IND",136.4,128.5],
+  ["Javonte Williams","RB","DAL",242.8,122.7],
+  ["Travis Etienne","RB","JAX",253.9,148.3],
+  ["Brian Robinson","RB","SF",62.5,155.0],
+  ["Cam Skattebo","RB","NYG",127.7,151.9],
+  ["Jake Bates","K","DET",143.0,140.2],
+  ["Baltimore Ravens","DEF","BAL",106.0,122.9],
+  ["Jaylen Warren","RB","PIT",217.1,135.1],
+  ["Jordan Addison","WR","MIN",135.1,124.9],
+  ["Jauan Jennings","WR","SF",173.3,140.5],
+  ["Jacory Croskey-Merritt","RB","WAS",140.3,138.1],
+  ["David Njoku","TE","CLE",86.3,138.8],
+  ["Colston Loveland","TE","CHI",165.1,143.0],
+  ["C.J. Stroud","QB","HOU",216.5,258.4],
+  ["Khalil Shakir","WR","BUF",166.4,142.8],
+  ["Zach Charbonnet","RB","SEA",181.4,108.2],
+  ["Mark Andrews","TE","BAL",131.0,150.7],
+  ["Chris Godwin","WR","TB",83.0,148.5],
+  ["Michael Pittman","WR","IND",202.4,157.6],
+  ["Keon Coleman","WR","BUF",102.4,142.7],
+  ["Kyler Murray","QB","ARI",80.8,265.7],
+  ["Kyle Pitts","TE","ATL",210.8,154.8],
+  ["Tucker Kraft","TE","GB",117.2,131.4],
+  ["Justin Herbert","QB","LAC",299.9,259.7],
+  ["Drake Maye","QB","NE",360.0,247.1],
+  ["Philadelphia Eagles","DEF","PHI",143.0,126.9],
+  ["Rashid Shaheed","WR","NO",156.6,131.8],
+  ["Jordan Mason","RB","MIN",128.9,100.7],
+  ["Jayden Reed","WR","GB",48.5,121.1],
+  ["Jayden Higgins","WR","HOU",129.5,128.6],
+  ["Jaydon Blue","RB","DAL",20.4,87.0],
+  ["Austin Ekeler","RB","WAS",13.1,98.3],
+  ["Darnell Mooney","WR","ATL",82.3,113.4],
+  ["Nick Chubb","RB","HOU",88.3,94.1],
+  ["Baker Mayfield","QB","TB",282.9,274.6],
+  ["Bhayshul Tuten","RB","JAX",88.6,106.3],
+  ["Najee Harris","RB","LAC",11.6,91.7],
+  ["Caleb Williams","QB","CHI",325.2,252.3],
+  ["Dalton Kincaid","TE","BUF",126.1,146.0],
+  ["Braelon Allen","RB","NYJ",15.3,98.8],
+  ["Ollie Gordon","RB","MIA",54.1,74.3],
+  ["Keenan Allen","WR","LAC",182.7,125.0],
+  ["Denver Broncos","DEF","DEN",147.0,121.9],
+  ["Tre' Harris","WR","LAC",69.4,106.6],
+  ["Luther Burden","WR","CHI",127.9,95.8],
+  ["Jonnu Smith","TE","PIT",85.2,131.4],
+  ["Rhamondre Stevenson","RB","NE",178.8,77.3],
+  ["Tank Bigsby","RB","JAX",53.8,71.3],
+  ["Brandon Aiyuk","WR","SF",0.0,67.9],
+  ["Rachaad White","RB","TB",143.0,100.7],
+  ["Cedric Tillman","WR","CLE",60.0,78.6],
+  ["Trey Benson","RB","ARI",35.4,94.1],
+  ["Marvin Mims","WR","DEN",93.0,66.8],
+  ["Jake Ferguson","TE","DAL",188.1,124.4],
+  ["Christian Kirk","WR","HOU",57.9,77.6],
+  ["Hunter Henry","TE","NE",178.8,127.8],
+  ["Rashod Bateman","WR","BAL",55.4,71.5],
+  ["Cameron Dicker","K","LAC",166.0,136.0],
+  ["Isaac TeSlaa","WR","DET",75.9,74.7],
+  ["Chris Boswell","K","PIT",144.0,134.8],
+  ["Dallas Goedert","TE","PHI",185.1,133.0],
+  ["Pittsburgh Steelers","DEF","PIT",141.0,126.1],
+  ["Detroit Lions","DEF","DET",110.0,124.7],
+  ["Evan McPherson","K","CIN",130.0,127.3],
+  ["Tyjae Spears","RB","TEN",111.7,106.7],
+  ["Jerome Ford","RB","CLE",43.6,97.2],
+  ["Adam Thielen","WR","MIN",39.6,72.1],
+  ["Tyler Loop","K","BAL",138.0,122.6],
+  ["Dak Prescott","QB","DAL",323.8,249.0],
+  ["Younghoe Koo","K","ATL",29.0,124.6],
+  ["Dylan Sampson","RB","CLE",87.6,90.4],
+  ["Arizona Cardinals","DEF","ARI",82.0,117.5],
+  ["Ray Davis","RB","BUF",64.1,39.3],
+  ["Kyle Williams","WR","NE",49.2,76.0],
+  ["Isaac Guerendo","RB","SF",1.0,38.4],
+  ["Dameon Pierce","RB","HOU",3.6,22.5],
+  ["Buffalo Bills","DEF","BUF",121.0,110.0],
+  ["Brock Purdy","QB","SF",187.4,240.4],
+  ["Wil Lutz","K","DEN",130.0,126.4],
+  ["Jalen McMillan","WR","TB",29.9,75.1]
+  ]}
+];
+
 /* =========================== end of editable data ========================== */
 
 /* ------------------------------- compute ---------------------------------- */
@@ -286,6 +670,62 @@ Object.values(owners).forEach(o=>{
 const OWNERS=Object.values(owners);
 const LATEST=season[season.length-1];
 
+/* --------------------------------- drafts ---------------------------------
+   Round and slot are derived from the snake: odd rounds run left to right,
+   even rounds run back. POE (points over expectation) is what a pick returned
+   above or below the expected value stored with it. Because expectation is
+   calibrated inside each season, a season's POE sums to roughly zero — the
+   number is value taken relative to the rest of the league that year, not a
+   claim about how good the year was.                                        */
+const POSN=['QB','RB','WR','TE','K','DEF'];
+const draft = DRAFTS.map(d=>{
+  const picks = d.picks.map((p,i)=>{
+    const no=i+1, rd=Math.ceil(no/d.teams), k=(no-1)%d.teams;
+    const slot = rd%2 ? k+1 : d.teams-k;
+    return {year:d.year, no, rd, slot, owner:d.order[slot-1],
+            name:p[0], pos:p[1], nfl:p[2], pts:p[3], exp:p[4], poe:p[3]-p[4]};
+  });
+  const byPos={};
+  picks.forEach(p=>(byPos[p.pos] ||= []).push(p));
+  Object.values(byPos).forEach(g=>{
+    [...g].sort((a,b)=>a.no-b.no).forEach((p,i)=>p.prank=i+1);   // order taken
+    [...g].sort((a,b)=>b.pts-a.pts).forEach((p,i)=>p.frank=i+1); // order finished
+  });
+  picks.forEach(p=>p.rdelta=p.prank-p.frank);
+
+  const fin=season.find(s=>s.year===d.year);
+  const managers = d.order.map((owner,i)=>{
+    const mine=picks.filter(p=>p.slot===i+1);
+    const poe=mine.reduce((a,p)=>a+p.poe,0);
+    const first={}; POSN.forEach(pos=>{const f=mine.find(p=>p.pos===pos); if(f)first[pos]=f.rd;});
+    const early={}; POSN.forEach(pos=>early[pos]=mine.filter(p=>p.rd<=5&&p.pos===pos).length);
+    return {owner, slot:i+1, year:d.year, picks:mine, poe, poePer:poe/mine.length,
+            pts:mine.reduce((a,p)=>a+p.pts,0), first, early,
+            best:[...mine].sort((a,b)=>b.poe-a.poe)[0],
+            worst:[...mine].sort((a,b)=>a.poe-b.poe)[0],
+            row:fin&&fin.rows.find(r=>r.owner===owner)};
+  });
+  const byPoe=[...picks].sort((a,b)=>b.poe-a.poe);
+  return {...d, picks, managers, fin,
+    bestDraft :[...managers].sort((a,b)=>b.poe-a.poe)[0],
+    worstDraft:[...managers].sort((a,b)=>a.poe-b.poe)[0],
+    steal:byPoe[0], bust:byPoe[byPoe.length-1]};
+});
+
+/* every drafting manager, across both drafts */
+const dOwners={};
+draft.forEach(d=>d.managers.forEach(m=>{
+  const o=(dOwners[m.owner] ||= {owner:m.owner, years:[], poe:0, n:0});
+  o.years.push(m); o.poe+=m.poe; o.n+=m.picks.length;
+}));
+Object.values(dOwners).forEach(o=>{
+  o.poePer=o.poe/o.n;
+  const all=o.years.flatMap(y=>y.picks);
+  o.best =[...all].sort((a,b)=>b.poe-a.poe)[0];
+  o.worst=[...all].sort((a,b)=>a.poe-b.poe)[0];
+});
+const DOWNERS=Object.values(dOwners);
+
 /* ------------------------------- helpers ---------------------------------- */
 const $=(s,r=document)=>r.querySelector(s);
 const el=h=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild;};
@@ -298,6 +738,8 @@ const com=v=>v.toLocaleString('en-US',{maximumFractionDigits:0});
 const ord=i=>{const s=['th','st','nd','rd'],v=i%100;return i+(s[(v-20)%10]||s[v]||s[0]);};
 const rec=r=>`${r.w}-${r.l}${r.t?'-'+r.t:''}`;
 const swingTxt=v=>v===0?'—':(v>0?'+':'')+v;
+const sgn1=v=>(v>=0?'+':'')+v.toFixed(1);
+const POSCOLOR={QB:'#c08a3e',RB:'#3f8f6d',WR:'#7fa3c9',TE:'#b483c9',K:'#9a8b78',DEF:'#9a8b78'};
 
 function board(title,cap,rows,cols){
   return `<div class="card"><h3>${title}</h3><div class="cap">${cap}</div>
@@ -469,6 +911,99 @@ $('#ownerPick').addEventListener('click',e=>{
   drawOwner(b.dataset.o);
 });
 drawOwner(by(o=>o.avgPodium,1)[0].owner);
+
+/* --------------------------------- drafts ---------------------------------- */
+function pickTable(title,cap,rows){
+  return `<div class="card"><h3>${title}</h3><div class="cap">${cap}</div>
+  <div class="scroller"><table><thead><tr><th class="l">Year</th><th class="l">Pick</th><th class="l">Player</th>
+  <th class="l">Pos</th><th class="l">Owner</th><th>Pts</th><th>Exp</th><th>POE</th></tr></thead><tbody>
+  ${rows.map(p=>`<tr><td class="l mono">${p.year}</td><td class="l mono">R${p.rd}.${String(p.slot).padStart(2,'0')} · #${p.no}</td>
+  <td class="l">${p.name}</td><td class="l dim">${p.pos}</td><td class="l">${p.owner}</td>
+  <td class="mono">${p.pts.toFixed(1)}</td><td class="mono dim">${p.exp.toFixed(1)}</td>
+  <td class="mono ${cls(p.poe)}">${sgn1(p.poe)}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+function draftBoard(d){
+  const allPicks=d.picks;
+  return `<div class="legend">${POSN.map(p=>`<span><i style="background:${POSCOLOR[p]}"></i>${p}</span>`).join('')}</div>
+  <div class="scroller"><div class="dboard" style="--cols:${d.teams}">
+  <div class="hd"></div>
+  ${d.managers.map(m=>`<div class="hd"><b>${m.owner}</b><span class="fin ${m.poe>=0?'':'bad'}">${sgn1(m.poe)} pts</span></div>`).join('')}
+  ${Array.from({length:d.rounds},(_,ri)=>{
+    const rd=ri+1;
+    const cells=d.managers.map((m,i)=>{
+      const p=allPicks.find(x=>x.rd===rd&&x.slot===i+1);
+      if(!p) return `<div class="dcell" style="border-left-color:var(--rule)"></div>`;
+      return `<div class="dcell" style="border-left-color:${POSCOLOR[p.pos]||'var(--muted)'}">
+        <div class="dp" title="${p.name}">${p.name}</div>
+        <div class="dm"><span>${p.pos} · ${p.nfl}</span><span class="${cls(p.poe)}">${sgn1(p.poe)}</span></div>
+      </div>`;
+    }).join('');
+    return `<div class="rd">R${rd}</div>${cells}`;
+  }).join('')}
+  </div></div>`;
+}
+$('#view-drafts').innerHTML=`
+<p class="note">Pulled straight from Sleeper: full-PPR, 10 teams, snake, 17 rounds. Each pick is graded against
+<strong>expected points</strong> for where it was taken — the 5th running back off the board is judged against other
+5th-round-of-RBs picks, not against quarterbacks — fitted across both drafts and rescaled to each season's own scoring
+level, so a high-scoring year doesn't hand everyone in it a bonus. Two drafts is a small sample; treat POE as a
+conversation starter, not a verdict.</p>
+<div class="grid" style="margin:20px 0 38px">
+${board('All-time draft value','Points scored minus expected, summed across both drafts. Positive means they beat the room.',
+  [...DOWNERS].sort((a,b)=>b.poe-a.poe),
+  [{h:'POE',f:o=>sgn1(o.poe),cls:o=>cls(o.poe)},{h:'POE/pick',f:o=>sgn1(o.poePer),cls:o=>cls(o.poePer)},
+   {h:'Best pick',f:o=>`${o.best.name} ${sgn1(o.best.poe)}`},{h:'Worst pick',f:o=>`${o.worst.name} ${sgn1(o.worst.poe)}`},
+   {h:'Drafts',f:o=>o.years.length}])}
+${pickTable('All-time steals','Best return relative to where the player was taken, both years pooled.',
+  [...draft.flatMap(d=>d.picks)].sort((a,b)=>b.poe-a.poe).slice(0,10))}
+${pickTable('All-time busts','Worst return relative to where the player was taken, both years pooled.',
+  [...draft.flatMap(d=>d.picks)].sort((a,b)=>a.poe-b.poe).slice(0,10))}
+</div>
+<div class="picker" id="draftPick">${[...draft].reverse().map((d,i)=>
+  `<button class="chip" data-y="${d.year}" aria-pressed="${i===0}">${d.year}</button>`).join('')}</div>
+<div id="draftBody"></div>`;
+
+function drawDraft(y){
+  const d=draft.find(x=>x.year===y);
+  $('#draftBody').innerHTML=`
+  <div class="awards">
+    <div class="award gold"><div class="k">Best value draft</div><div class="v">${d.bestDraft.owner}</div>
+      <div class="d">${sgn1(d.bestDraft.poe)} pts over expected</div></div>
+    <div class="award"><div class="k">Worst value draft</div><div class="v">${d.worstDraft.owner}</div>
+      <div class="d">${sgn1(d.worstDraft.poe)} pts over expected</div></div>
+    <div class="award green"><div class="k">Biggest steal</div><div class="v">${d.steal.name}</div>
+      <div class="d">R${d.steal.rd} · ${d.steal.owner} · ${sgn1(d.steal.poe)}</div></div>
+    <div class="award blood"><div class="k">Biggest bust</div><div class="v">${d.bust.name}</div>
+      <div class="d">R${d.bust.rd} · ${d.bust.owner} · ${sgn1(d.bust.poe)}</div></div>
+  </div>
+  <div class="card">
+    <h3>${d.year} draft board</h3>
+    <div class="cap">${d.teams} teams · ${d.rounds} rounds · ${d.scoring} · snake order shown left to right</div>
+    ${draftBoard(d)}
+  </div>
+  <div class="grid" style="margin-top:26px">
+  ${board(`${d.year} draft value`,'Points scored minus expected for that season alone.',
+    [...d.managers].sort((a,b)=>b.poe-a.poe),
+    [{h:'POE',f:m=>sgn1(m.poe),cls:m=>cls(m.poe)},{h:'POE/pick',f:m=>sgn1(m.poePer),cls:m=>cls(m.poePer)},
+     {h:'Best pick',f:m=>`${m.best.name} ${sgn1(m.best.poe)}`},{h:'Worst pick',f:m=>`${m.worst.name} ${sgn1(m.worst.poe)}`}])}
+  ${board(`${d.year} draft tendencies`,'Round of that position’s first pick, and RB/WR taken in the first five rounds.',
+    [...d.managers].sort((a,b)=>(a.first.RB||99)-(b.first.RB||99)),
+    [{h:'QB',f:m=>m.first.QB?'R'+m.first.QB:'—'},{h:'RB',f:m=>m.first.RB?'R'+m.first.RB:'—'},
+     {h:'WR',f:m=>m.first.WR?'R'+m.first.WR:'—'},{h:'TE',f:m=>m.first.TE?'R'+m.first.TE:'—'},
+     {h:'RB≤5',f:m=>m.early.RB},{h:'WR≤5',f:m=>m.early.WR}])}
+  ${board(`${d.year} slot vs. finish`,'Where they drafted from vs. where the season actually left them. One year is not a trend.',
+    [...d.managers].sort((a,b)=>a.slot-b.slot),
+    [{h:'Slot',f:m=>m.slot},{h:'Seed',f:m=>m.row?m.row.seed:'—'},{h:'Podium',f:m=>m.row?m.row.podium:'—'},
+     {h:'Record',f:m=>m.row?rec(m.row):'—'}])}
+  </div>`;
+}
+$('#draftPick').addEventListener('click',e=>{
+  const b=e.target.closest('[data-y]'); if(!b)return;
+  [...e.currentTarget.children].forEach(c=>c.setAttribute('aria-pressed',c===b));
+  drawDraft(+b.dataset.y);
+});
+drawDraft(draft[draft.length-1].year);
 
 /* ---------------------------------- tabs ---------------------------------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
